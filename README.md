@@ -13,6 +13,8 @@
 
 **Campus Exchange** models a marketplace where campus members post tasks and exchange virtual credits for work. Members can act as requesters or providers. PostgreSQL manages the task lifecycle, records credit transfers, and supplies reporting views.
 
+[Read the project motivation](PROJECT_MOTIVATION.md) for the campus problem, the credit system, and the reasons for using PostgreSQL.
+
 ## ✨ Core Database Architecture
 
 ### 1. Campus Members
