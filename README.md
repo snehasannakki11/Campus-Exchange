@@ -13,7 +13,16 @@
 
 **Campus Exchange** models a marketplace where campus members post tasks and exchange virtual credits for work. Members can act as requesters or providers. PostgreSQL manages the task lifecycle, records credit transfers, and supplies reporting views.
 
-[Read the project motivation](PROJECT_MOTIVATION.md) for the campus problem, the credit system, and the reasons for using PostgreSQL.
+**Project at a glance** · 22 tables · 12 synthetic members · 10 sample tasks · 27 SQL queries
+
+## 📚 Project Documentation
+
+| Document | What it covers |
+| --- | --- |
+| [Project motivation](PROJECT_MOTIVATION.md) | The campus problem, virtual credits, and why the workflow fits PostgreSQL |
+| [Full ER diagram](ER_DIAGRAM.md) | All 22 tables and 37 foreign-key relationships across three diagrams |
+| [Normalization notes](NORMALIZATION.md) | Candidate keys, functional dependencies, normal forms, and how stored balances and task state stay consistent |
+| [PostgreSQL query results](QUERY_RESULTS.md) | Actual output for all 27 queries, including row counts and empty results |
 
 ## ✨ Core Database Architecture
 
@@ -44,7 +53,7 @@
 
 ## 🧩 Data Model
 
-See the [full ER diagram](ER_DIAGRAM.md) for all 22 tables and the [normalization notes](NORMALIZATION.md) for candidate keys, functional dependencies, and design decisions.
+This overview shows the central relationships. The [full ER diagram](ER_DIAGRAM.md) also covers skills, permissions, attachments, reviews, and activity.
 
 ```mermaid
 erDiagram
@@ -73,7 +82,6 @@ The schema separates wallet accounts from transfer history and stores skills and
 | [workflow.sql](workflow.sql) | PL/pgSQL functions, state history trigger, and read views |
 | [seed.sql](seed.sql) | 12 synthetic members and 10 tasks covering all eight states |
 | [queries.sql](queries.sql) | 27 read-only examples for marketplace analysis |
-| [QUERY_RESULTS.md](QUERY_RESULTS.md) | Actual PostgreSQL output for all 27 queries, including empty results |
 | [verify.sql](verify.sql) | Assertions for escrow, fees, conserved credits, and rejected operations |
 | [setup.sql](setup.sql) | Loads the schema, workflows, and fixtures and runs the assertions |
 
@@ -86,6 +94,8 @@ createdb campus_exchange_demo
 psql -X -d campus_exchange_demo -f setup.sql
 psql -X -v ON_ERROR_STOP=1 -d campus_exchange_demo -f queries.sql
 ```
+
+`setup.sql` loads the schema, workflow functions, and synthetic data, then runs the validation checks. The checks passed and all 27 queries ran on PostgreSQL via PGlite. See the [results log](QUERY_RESULTS.md) for the recorded output.
 
 ## 🧪 Sample Scenarios
 
