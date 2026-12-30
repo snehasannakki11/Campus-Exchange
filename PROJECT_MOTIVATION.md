@@ -14,7 +14,7 @@ Posting a task moves its budget into escrow. Accepting a bid adjusts the held am
 
 ## Why skills and reputation matter
 
-Skill tags help members find work they can do. Bilateral reviews give future participants more context about past work, and completed tasks contribute to XP and progression tiers. If a review cannot resolve a disagreement about payment, the dispute workflow lets a moderator review evidence and record a settlement.
+Skill tags help members find work they can do. Bilateral reviews give future participants more context about past work, and completed tasks contribute to XP and progression tiers. If a dispute arises before settlement, a moderator can review the evidence and record how the escrow should be divided.
 
 ## Why PostgreSQL
 
