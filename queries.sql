@@ -38,13 +38,22 @@ JOIN members AS m USING (member_id) JOIN skills AS s USING (skill_id)
 WHERE s.name = 'Illustration' AND m.active
 ORDER BY r.xp DESC, r.average_rating DESC NULLS LAST, r.handle;
 
--- 08. Show the signed wallet ledger for member-01.
-SELECT t.transfer_id, t.recorded_at, t.listing_id, t.reason,
-       CASE WHEN w.wallet_id = t.destination_wallet THEN t.credits ELSE -t.credits END AS net_credits
-FROM wallet_transfers AS t
-JOIN wallet_accounts AS w ON w.wallet_id IN (t.source_wallet, t.destination_wallet)
-JOIN members AS m USING (member_id)
-WHERE m.handle = 'member-01' ORDER BY t.transfer_id;
+-- 08. Show signed wallet transfers and the running balance for member-01.
+WITH member_ledger AS (
+    SELECT t.transfer_id, t.recorded_at, t.listing_id, t.reason,
+           CASE WHEN w.wallet_id = t.destination_wallet
+                THEN t.credits ELSE -t.credits END AS net_credits
+    FROM wallet_transfers AS t
+    JOIN wallet_accounts AS w ON w.wallet_id IN (t.source_wallet, t.destination_wallet)
+    JOIN members AS m USING (member_id)
+    WHERE m.handle = 'member-01'
+)
+SELECT transfer_id, recorded_at, listing_id, reason, net_credits,
+       sum(net_credits) OVER (
+           ORDER BY transfer_id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+       ) AS running_balance
+FROM member_ledger
+ORDER BY transfer_id;
 
 -- 09. View escrow outstanding on member-09's requests.
 SELECT l.listing_id, l.title, l.state, w.balance AS held_credits
@@ -71,14 +80,21 @@ JOIN listings AS l USING (listing_id)
 WHERE m.handle = 'member-02' AND l.requester_id <> m.member_id
 GROUP BY p.listing_id, p.title ORDER BY matching_skills DESC, p.listing_id;
 
--- 13. View the public leaderboard.
-SELECT * FROM public_leaderboard ORDER BY xp DESC, average_rating DESC NULLS LAST, handle;
+-- 13. Rank the public leaderboard by XP and average rating, with shared ranks for ties.
+SELECT handle, completed_tasks, average_rating, xp, tier,
+       dense_rank() OVER (ORDER BY xp DESC, average_rating DESC NULLS LAST) AS leaderboard_rank
+FROM public_leaderboard
+ORDER BY leaderboard_rank, handle;
 
--- 14. Compare submitted quotes, due dates, and bid decisions.
-SELECT l.title, m.handle, b.quote, b.proposed_due_at, b.status
-FROM bids AS b JOIN listings AS l USING (listing_id)
+-- 14. Compare all submitted quotes and the price gap to the previous quote on each listing.
+SELECT l.title, m.handle, b.quote, b.proposed_due_at, b.status,
+       row_number() OVER quote_order AS quote_position,
+       b.quote - lag(b.quote) OVER quote_order AS gap_from_previous_quote
+FROM bids AS b
+JOIN listings AS l USING (listing_id)
 JOIN members AS m ON m.member_id = b.bidder_id
-ORDER BY l.listing_id, b.quote, b.bid_id;
+WINDOW quote_order AS (PARTITION BY b.listing_id ORDER BY b.quote, b.bid_id)
+ORDER BY l.listing_id, quote_position;
 
 -- 15. Track XP and progress toward the next tier.
 SELECT handle, completed_tasks, xp, tier,
@@ -137,11 +153,18 @@ FROM listings AS l JOIN categories AS c USING (category_id)
 WHERE l.state IN ('completed','auto_completed')
 GROUP BY c.name ORDER BY median_hours DESC;
 
--- 24. Report settlement fees by category.
-SELECT c.name, coalesce(sum(t.credits), 0) AS fees
-FROM categories AS c LEFT JOIN listings AS l USING (category_id)
-LEFT JOIN wallet_transfers AS t ON t.listing_id = l.listing_id AND t.reason = 'fee'
-GROUP BY c.name ORDER BY fees DESC, c.name;
+-- 24. Compare each category's settlement fees with the marketplace total.
+WITH fees_by_category AS (
+    SELECT c.name, coalesce(sum(t.credits), 0) AS fees
+    FROM categories AS c
+    LEFT JOIN listings AS l USING (category_id)
+    LEFT JOIN wallet_transfers AS t ON t.listing_id = l.listing_id AND t.reason = 'fee'
+    GROUP BY c.name
+)
+SELECT name, fees,
+       round(100.0 * fees / nullif(sum(fees) OVER (), 0), 2) AS share_of_total_fees_pct
+FROM fees_by_category
+ORDER BY fees DESC, name;
 
 -- 25. Report decisions and time to resolution by moderator.
 SELECT m.handle, count(d.listing_id) AS disputes_resolved,
