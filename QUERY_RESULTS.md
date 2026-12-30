@@ -3,7 +3,7 @@
 All 27 statements in [queries.sql](queries.sql) were run against a fresh database with the checked-in [synthetic seed data](seed.sql).
 
 - **Engine** · PostgreSQL 19.0 running in PGlite
-- **Run time** · 2026-12-30 17:31:13.321+00
+- **Run time** · 2026-12-30 17:42:52.852+00
 - **Seed data** · 10 listings. The checks in [verify.sql](verify.sql) passed before the queries ran.
 
 Queries that use the current time can produce different results on later runs.
@@ -18,7 +18,7 @@ SELECT * FROM public_listings ORDER BY due_at, listing_id;
 
 | listing_id | title | category | mode | budget | due_at |
 | --- | --- | --- | --- | --- | --- |
-| 6 | Proofread a short report | Tutoring | bidding | 60 | 2027-01-03T17:31:13.284Z |
+| 6 | Proofread a short report | Tutoring | bidding | 60 | 2027-01-03T17:42:52.806Z |
 
 ## Query 02 · Search for open tasks tagged Writing
 
@@ -33,7 +33,7 @@ WHERE s.name = 'Writing' ORDER BY p.due_at;
 
 | listing_id | title | category | mode | budget | due_at |
 | --- | --- | --- | --- | --- | --- |
-| 6 | Proofread a short report | Tutoring | bidding | 60 | 2027-01-03T17:31:13.284Z |
+| 6 | Proofread a short report | Tutoring | bidding | 60 | 2027-01-03T17:42:52.806Z |
 
 ## Query 03 · Compare the last seven days of agreed prices by category
 
@@ -82,21 +82,21 @@ FROM listing_events ORDER BY event_id DESC LIMIT 15;
 
 | listing_id | from_state | to_state | recorded_at |
 | --- | --- | --- | --- |
-| 10 | open | cancelled | 2026-12-30T17:31:13.284Z |
-| 10 | `NULL` | open | 2026-12-30T17:31:13.284Z |
-| 9 | assigned | disputed | 2026-12-30T17:31:13.284Z |
-| 9 | open | assigned | 2026-12-30T17:31:13.284Z |
-| 9 | `NULL` | open | 2026-12-30T17:31:13.284Z |
-| 8 | assigned | submitted | 2026-12-30T17:31:13.284Z |
-| 8 | open | assigned | 2026-12-30T17:31:13.284Z |
-| 8 | `NULL` | open | 2026-12-30T17:31:13.284Z |
-| 7 | open | assigned | 2026-12-30T17:31:13.284Z |
-| 7 | `NULL` | open | 2026-12-30T17:31:13.284Z |
-| 6 | `NULL` | open | 2026-12-30T17:31:13.284Z |
-| 5 | assigned | cancelled | 2026-12-30T17:31:13.284Z |
-| 5 | open | assigned | 2026-12-30T17:31:13.284Z |
-| 5 | `NULL` | open | 2026-12-30T17:31:13.284Z |
-| 4 | disputed | resolved | 2026-12-30T17:31:13.284Z |
+| 10 | open | cancelled | 2026-12-30T17:42:52.806Z |
+| 10 | `NULL` | open | 2026-12-30T17:42:52.806Z |
+| 9 | assigned | disputed | 2026-12-30T17:42:52.806Z |
+| 9 | open | assigned | 2026-12-30T17:42:52.806Z |
+| 9 | `NULL` | open | 2026-12-30T17:42:52.806Z |
+| 8 | assigned | submitted | 2026-12-30T17:42:52.806Z |
+| 8 | open | assigned | 2026-12-30T17:42:52.806Z |
+| 8 | `NULL` | open | 2026-12-30T17:42:52.806Z |
+| 7 | open | assigned | 2026-12-30T17:42:52.806Z |
+| 7 | `NULL` | open | 2026-12-30T17:42:52.806Z |
+| 6 | `NULL` | open | 2026-12-30T17:42:52.806Z |
+| 5 | assigned | cancelled | 2026-12-30T17:42:52.806Z |
+| 5 | open | assigned | 2026-12-30T17:42:52.806Z |
+| 5 | `NULL` | open | 2026-12-30T17:42:52.806Z |
+| 4 | disputed | resolved | 2026-12-30T17:42:52.806Z |
 
 ## Query 06 · Compare provider rating averages by category
 
@@ -133,23 +133,32 @@ ORDER BY r.xp DESC, r.average_rating DESC NULLS LAST, r.handle;
 | member-08 | 0 | `NULL` | 0 |
 | member-10 | 0 | `NULL` | 0 |
 
-## Query 08 · Show the signed wallet ledger for member-01
+## Query 08 · Show signed wallet transfers and the running balance for member-01
 
 ```sql
-SELECT t.transfer_id, t.recorded_at, t.listing_id, t.reason,
-       CASE WHEN w.wallet_id = t.destination_wallet THEN t.credits ELSE -t.credits END AS net_credits
-FROM wallet_transfers AS t
-JOIN wallet_accounts AS w ON w.wallet_id IN (t.source_wallet, t.destination_wallet)
-JOIN members AS m USING (member_id)
-WHERE m.handle = 'member-01' ORDER BY t.transfer_id;
+WITH member_ledger AS (
+    SELECT t.transfer_id, t.recorded_at, t.listing_id, t.reason,
+           CASE WHEN w.wallet_id = t.destination_wallet
+                THEN t.credits ELSE -t.credits END AS net_credits
+    FROM wallet_transfers AS t
+    JOIN wallet_accounts AS w ON w.wallet_id IN (t.source_wallet, t.destination_wallet)
+    JOIN members AS m USING (member_id)
+    WHERE m.handle = 'member-01'
+)
+SELECT transfer_id, recorded_at, listing_id, reason, net_credits,
+       sum(net_credits) OVER (
+           ORDER BY transfer_id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+       ) AS running_balance
+FROM member_ledger
+ORDER BY transfer_id;
 ```
 
 **2 rows**
 
-| transfer_id | recorded_at | listing_id | reason | net_credits |
-| --- | --- | --- | --- | --- |
-| 1 | 2026-12-30T17:31:13.284Z | `NULL` | starter_credit | 500 |
-| 13 | 2026-12-30T17:31:13.284Z | 1 | hold | -100 |
+| transfer_id | recorded_at | listing_id | reason | net_credits | running_balance |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 2026-12-30T17:42:52.806Z | `NULL` | starter_credit | 500 | 500 |
+| 13 | 2026-12-30T17:42:52.806Z | 1 | hold | -100 | 400 |
 
 ## Query 09 · View escrow outstanding on member-09's requests
 
@@ -179,7 +188,7 @@ ORDER BY l.due_at;
 
 | listing_id | title | state | due_at | time_remaining |
 | --- | --- | --- | --- | --- |
-| 7 | Organize a projector kit | assigned | 2027-01-04T17:31:13.284Z | 4 days 23:59:59.945 |
+| 7 | Organize a projector kit | assigned | 2027-01-04T17:42:52.806Z | 4 days 23:59:59.935 |
 
 ## Query 11 · View all tasks the selected requester has posted
 
@@ -212,38 +221,45 @@ GROUP BY p.listing_id, p.title ORDER BY matching_skills DESC, p.listing_id;
 | --- | --- | --- |
 | 6 | Proofread a short report | 1 |
 
-## Query 13 · View the public leaderboard
+## Query 13 · Rank the public leaderboard by XP and average rating, with shared ranks for ties
 
 ```sql
-SELECT * FROM public_leaderboard ORDER BY xp DESC, average_rating DESC NULLS LAST, handle;
+SELECT handle, completed_tasks, average_rating, xp, tier,
+       dense_rank() OVER (ORDER BY xp DESC, average_rating DESC NULLS LAST) AS leaderboard_rank
+FROM public_leaderboard
+ORDER BY leaderboard_rank, handle;
 ```
 
 **3 rows**
 
-| handle | completed_tasks | average_rating | xp | tier |
-| --- | --- | --- | --- | --- |
-| member-02 | 1 | 5.00 | 25 | New |
-| member-04 | 1 | 5.00 | 25 | New |
-| member-06 | 1 | `NULL` | 25 | New |
+| handle | completed_tasks | average_rating | xp | tier | leaderboard_rank |
+| --- | --- | --- | --- | --- | --- |
+| member-02 | 1 | 5.00 | 25 | New | 1 |
+| member-04 | 1 | 5.00 | 25 | New | 1 |
+| member-06 | 1 | `NULL` | 25 | New | 2 |
 
-## Query 14 · Compare submitted quotes, due dates, and bid decisions
+## Query 14 · Compare all submitted quotes and the price gap to the previous quote on each listing
 
 ```sql
-SELECT l.title, m.handle, b.quote, b.proposed_due_at, b.status
-FROM bids AS b JOIN listings AS l USING (listing_id)
+SELECT l.title, m.handle, b.quote, b.proposed_due_at, b.status,
+       row_number() OVER quote_order AS quote_position,
+       b.quote - lag(b.quote) OVER quote_order AS gap_from_previous_quote
+FROM bids AS b
+JOIN listings AS l USING (listing_id)
 JOIN members AS m ON m.member_id = b.bidder_id
-ORDER BY l.listing_id, b.quote, b.bid_id;
+WINDOW quote_order AS (PARTITION BY b.listing_id ORDER BY b.quote, b.bid_id)
+ORDER BY l.listing_id, quote_position;
 ```
 
 **5 rows**
 
-| title | handle | quote | proposed_due_at | status |
-| --- | --- | --- | --- | --- |
-| Design a club event flyer | member-04 | 80 | 2027-01-02T17:31:13.284Z | accepted |
-| Design a club event flyer | member-05 | 105 | 2027-01-03T17:31:13.284Z | declined |
-| Illustrate a workshop handout | member-08 | 120 | 2027-01-02T17:31:13.284Z | accepted |
-| Proofread a short report | member-05 | 55 | 2027-01-02T17:31:13.284Z | withdrawn |
-| Proofread a short report | member-02 | 60 | 2027-01-01T17:31:13.284Z | pending |
+| title | handle | quote | proposed_due_at | status | quote_position | gap_from_previous_quote |
+| --- | --- | --- | --- | --- | --- | --- |
+| Design a club event flyer | member-04 | 80 | 2027-01-02T17:42:52.806Z | accepted | 1 | `NULL` |
+| Design a club event flyer | member-05 | 105 | 2027-01-03T17:42:52.806Z | declined | 2 | 25 |
+| Illustrate a workshop handout | member-08 | 120 | 2027-01-02T17:42:52.806Z | accepted | 1 | `NULL` |
+| Proofread a short report | member-05 | 55 | 2027-01-02T17:42:52.806Z | withdrawn | 1 | `NULL` |
+| Proofread a short report | member-02 | 60 | 2027-01-01T17:42:52.806Z | pending | 2 | 5 |
 
 ## Query 15 · Track XP and progress toward the next tier
 
@@ -373,7 +389,7 @@ GROUP BY d.listing_id, d.explanation, d.opened_at ORDER BY d.opened_at;
 
 | listing_id | explanation | opened_at | age | evidence_files |
 | --- | --- | --- | --- | --- |
-| 9 | The delivery location was unavailable. | 2026-12-30T17:31:13.284Z | 00:00:00.062 | 1 |
+| 9 | The delivery location was unavailable. | 2026-12-30T17:42:52.806Z | 00:00:00.072 | 1 |
 
 ## Query 23 · Report typical posting-to-closure time for completed listings
 
@@ -395,23 +411,30 @@ GROUP BY c.name ORDER BY median_hours DESC;
 | Design | 1 | 0.00 |
 | Tutoring | 1 | 0.00 |
 
-## Query 24 · Report settlement fees by category
+## Query 24 · Compare each category's settlement fees with the marketplace total
 
 ```sql
-SELECT c.name, coalesce(sum(t.credits), 0) AS fees
-FROM categories AS c LEFT JOIN listings AS l USING (category_id)
-LEFT JOIN wallet_transfers AS t ON t.listing_id = l.listing_id AND t.reason = 'fee'
-GROUP BY c.name ORDER BY fees DESC, c.name;
+WITH fees_by_category AS (
+    SELECT c.name, coalesce(sum(t.credits), 0) AS fees
+    FROM categories AS c
+    LEFT JOIN listings AS l USING (category_id)
+    LEFT JOIN wallet_transfers AS t ON t.listing_id = l.listing_id AND t.reason = 'fee'
+    GROUP BY c.name
+)
+SELECT name, fees,
+       round(100.0 * fees / nullif(sum(fees) OVER (), 0), 2) AS share_of_total_fees_pct
+FROM fees_by_category
+ORDER BY fees DESC, name;
 ```
 
 **4 rows**
 
-| name | fees |
-| --- | --- |
-| Design | 7 |
-| Technical support | 5 |
-| Tutoring | 5 |
-| Campus errands | 0 |
+| name | fees | share_of_total_fees_pct |
+| --- | --- | --- |
+| Design | 7 | 41.18 |
+| Technical support | 5 | 29.41 |
+| Tutoring | 5 | 29.41 |
+| Campus errands | 0 | 0.00 |
 
 ## Query 25 · Report decisions and time to resolution by moderator
 
