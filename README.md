@@ -51,6 +51,15 @@
 - **Read views.** Browse open listings and the provider leaderboard.
 - **27 SQL queries.** Explore category pricing, skill demand and supply, bidder activity, wallet transfers, escrow exposure, turnaround time, and dispute decisions.
 
+## 🪟 Window Function Examples
+
+| Query | Window function | Analysis |
+| --- | --- | --- |
+| 08 | `SUM() OVER (ORDER BY … ROWS …)` | Track a member's running balance in transfer order. |
+| 13 | `DENSE_RANK()` | Rank providers by XP and rating, sharing ranks for ties without leaving gaps. |
+| 14 | `ROW_NUMBER()` and `LAG()` | Order quotes within each listing and compare each quote with the previous one. |
+| 24 | `SUM() OVER ()` | Calculate each category's share of marketplace fees without collapsing the category rows. |
+
 ## 🧩 Data Model
 
 This overview shows the central relationships. The [full ER diagram](ER_DIAGRAM.md) also covers skills, permissions, attachments, reviews, and activity.
