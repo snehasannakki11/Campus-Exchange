@@ -22,7 +22,7 @@ GROUP BY s.name ORDER BY tagged_listings DESC, s.name;
 
 -- 05. Examine the latest state changes.
 SELECT listing_id, from_state, to_state, recorded_at
-FROM listing_events ORDER BY event_id DESC LIMIT 15;
+FROM listing_events ORDER BY recorded_at DESC, event_id DESC LIMIT 15;
 
 -- 06. Compare provider rating averages by category.
 SELECT c.name, count(*) AS rating_count, round(avg(r.stars), 2) AS average_stars
@@ -50,10 +50,10 @@ WITH member_ledger AS (
 )
 SELECT transfer_id, recorded_at, listing_id, reason, net_credits,
        sum(net_credits) OVER (
-           ORDER BY transfer_id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+           ORDER BY recorded_at, transfer_id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
        ) AS running_balance
 FROM member_ledger
-ORDER BY transfer_id;
+ORDER BY recorded_at, transfer_id;
 
 -- 09. View escrow outstanding on member-09's requests.
 SELECT l.listing_id, l.title, l.state, w.balance AS held_credits

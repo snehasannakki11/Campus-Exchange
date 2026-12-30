@@ -13,7 +13,7 @@
 
 **Campus Exchange** models a marketplace where campus members post tasks and exchange virtual credits for work. Members can act as requesters or providers. PostgreSQL manages the task lifecycle, records credit transfers, and supplies reporting views.
 
-**Project at a glance** · 22 tables · 12 synthetic members · 10 sample tasks · 27 SQL queries
+**Project at a glance** · 22 tables · 52 synthetic members · 200 tasks over 90 days · 27 SQL queries
 
 ## 📚 Project Documentation
 
@@ -89,9 +89,9 @@ The schema separates wallet accounts from transfer history and stores skills and
 | --- | --- |
 | [schema.sql](schema.sql) | 22 PostgreSQL tables, constraints, and indexes |
 | [workflow.sql](workflow.sql) | PL/pgSQL functions, state history trigger, and read views |
-| [seed.sql](seed.sql) | 12 synthetic members and 10 tasks covering all eight states |
+| [seed.sql](seed.sql) | 52 synthetic members and 200 tasks covering all eight states, with a 90-day event history |
 | [queries.sql](queries.sql) | 27 read-only examples for marketplace analysis |
-| [verify.sql](verify.sql) | Assertions for escrow, fees, conserved credits, and rejected operations |
+| [verify.sql](verify.sql) | Assertions for event chronology, wallet balances, escrow, fees, and rejected operations |
 | [setup.sql](setup.sql) | Loads the schema, workflows, and fixtures and runs the assertions |
 
 ## ▶️ Run Locally
@@ -105,6 +105,14 @@ psql -X -v ON_ERROR_STOP=1 -d campus_exchange_demo -f queries.sql
 ```
 
 `setup.sql` loads the schema, workflow functions, and synthetic data, then runs the validation checks. The checks passed and all 27 queries ran on PostgreSQL via PGlite. See the [results log](QUERY_RESULTS.md) for the recorded output.
+
+## 📊 Findings from the 90-Day Sample
+
+- **Design took the longest to complete.** Across 42 completed design tasks, the median time from posting to closure was **91.11 hours**. Campus errands were the fastest category at **25.80 hours** across 23 completions. See query 23.
+- **Fixed-price listings matched slightly more often.** A provider was assigned on **112 of 122 fixed-price listings (91.80%)**, compared with **69 of 78 bidding listings (88.46%)**. See query 20.
+- **Illustration had the most open demand.** Six open listings requested Illustration, and 13 active members listed it as a skill. Hardware followed with five open listings and 13 tagged members. See query 27.
+
+These findings describe the synthetic seed scenario. The [query results](QUERY_RESULTS.md) include the counts behind each comparison.
 
 ## 🧪 Sample Scenarios
 
