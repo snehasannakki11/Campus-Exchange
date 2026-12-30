@@ -42,6 +42,8 @@
 
 ## 🧩 Data Model
 
+See the [full ER diagram](ER_DIAGRAM.md) for all 22 tables and the [normalization notes](NORMALIZATION.md) for candidate keys, functional dependencies, and design decisions.
+
 ```mermaid
 erDiagram
     MEMBERS ||--o{ LISTINGS : posts
