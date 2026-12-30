@@ -69,6 +69,7 @@ The schema separates wallet accounts from transfer history and stores skills and
 | [workflow.sql](workflow.sql) | PL/pgSQL functions, state history trigger, and read views |
 | [seed.sql](seed.sql) | 12 synthetic members and 10 tasks covering all eight states |
 | [queries.sql](queries.sql) | 27 read-only examples for marketplace analysis |
+| [QUERY_RESULTS.md](QUERY_RESULTS.md) | Actual PostgreSQL output for all 27 queries, including empty results |
 | [verify.sql](verify.sql) | Assertions for escrow, fees, conserved credits, and rejected operations |
 | [setup.sql](setup.sql) | Loads the schema, workflows, and fixtures and runs the assertions |
 
